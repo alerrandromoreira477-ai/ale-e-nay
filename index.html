@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ale & Nay: A Jornada</title>
+<style>
+  body { font-family: sans-serif; background: #0d1b2a; color: #fff; margin: 0; padding: 16px; text-align: center; }
+  h1 { margin: 8px 0; }
+  #dialogo { background: #1b263b; padding: 16px; border-radius: 12px; max-width: 480px; margin: 16px auto; min-height: 80px; }
+  .duo { display: flex; justify-content: center; align-items: flex-end; gap: 24px; margin-bottom: 12px; }
+  .duo .ale, .duo .nay { font-size: 14px; }
+  .duo .ale svg { height: 170px; width: auto; display: block; margin: 0 auto; }
+  .duo .nay svg { height: 135px; width: auto; display: block; margin: 0 auto; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 360px; margin: 16px auto; }
+  .carta { aspect-ratio: 1; background: #415a77; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; user-select: none; overflow: hidden; }
+  .carta.virada { background: #fff; color: #000; }
+  .carta.certa { background: #5fa8d3; }
+  button { background: #5fa8d3; border: 0; border-radius: 8px; padding: 10px 16px; margin: 6px; font-size: 16px; cursor: pointer; color: #0d1b2a; font-weight: bold; }
+  .cena { position: relative; height: 240px; border-radius: 12px; overflow: hidden; margin-bottom: 12px;
+          background: linear-gradient(#ff9a6b 0%, #ff6f91 45%, #5b3a6e 80%, #1b263b 100%); }
+  .sol { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); width: 70px; height: 70px;
+         background: #ffd27a; border-radius: 50%; box-shadow: 0 0 40px #ffd27a; }
+
+  /* Capa ilustrada: o botão transparente fica sobre o botão desenhado na imagem. */
+  body.inicio { padding: 10px; }
+  body.inicio h1 { display: none; }
+  body.inicio #dialogo { background: transparent; padding: 0; max-width: 900px; min-height: 0; margin: 0 auto; }
+  .capa-inicial { position: relative; width: 100%; max-width: 900px; margin: 0 auto; line-height: 0; }
+  .capa-inicial img { display: block; width: 100%; height: auto; border-radius: 14px; }
+  .botao-capa { position: absolute; left: 35.3%; top: 86.7%; width: 29.4%; height: 8%;
+    margin: 0; padding: 0; opacity: 0; border: 0; border-radius: 12px; cursor: pointer; }
+  .botao-capa:focus-visible { opacity: 0.18; outline: 3px solid #fff; }
+  @media (max-width: 520px) {
+    body.inicio { padding: 4px; }
+    .capa-inicial img { border-radius: 8px; }
+    .botao-capa { border-radius: 8px; }
+  }
+</style>
+</head>
+<body>
+<h1>Ale & Nay: A Jornada</h1>
+<div id="dialogo"></div>
+<div id="jogo"></div>
+<audio id="musica" loop></audio>
+
+<script>
+const CONFIG = {
+  mensagemFinal: "Eu sempre vivi a vida como se fosse um jogo, talvez esse possa ser o tal \"GAME OVER\", mas espero que possamos dar \"RESTART\" em breve.",
+  nome: "Nay",
+  dataInicio: "18/09/2026"
+};
+
+const AVATAR_ALE = `
+<svg viewBox="0 0 120 180">
+  <path d="M34 47 Q32 19 60 17 Q88 19 86 47 L82 59 Q77 65 74 56 L73 44 L65 47 L59 39 L51 46 L44 41 L43 57 Q38 65 34 58 Z" fill="#b38b52"/>
+  <circle cx="60" cy="46" r="27" fill="#fde3cc"/>
+  <path d="M34 44 Q36 20 60 20 Q83 20 86 44 Q77 39 69 44 L60 38 L51 45 L43 41 Z" fill="#c9a46a"/>
+  <ellipse cx="50" cy="50" rx="3.5" ry="4.5" fill="#5a3825"/>
+  <ellipse cx="70" cy="50" rx="3.5" ry="4.5" fill="#5a3825"/>
+  <circle cx="51" cy="48.5" r="1.3" fill="#fff"/>
+  <circle cx="71" cy="48.5" r="1.3" fill="#fff"/>
+  <ellipse cx="44" cy="58" rx="4" ry="2.5" fill="#f4a6a6" opacity="0.7"/>
+  <ellipse cx="76" cy="58" rx="4" ry="2.5" fill="#f4a6a6" opacity="0.7"/>
+  <path d="M54 60 Q60 65 66 60" stroke="#8a4b3a" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M42 74 Q60 70 78 74 L84 128 L36 128 Z" fill="#2f3440"/>
+  <path d="M52 72 Q60 80 68 72" stroke="#1d2028" stroke-width="3" fill="none"/>
+  <path d="M42 76 L30 122 L37 125 L49 82 Z" fill="#2f3440"/>
+  <path d="M33 90 L41 98 M41 90 L33 98 M37 84 L37 102" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="33" cy="126" r="5" fill="#fde3cc"/>
+  <path d="M78 76 L90 122 L83 125 L71 82 Z" fill="#2f3440"/>
+  <circle cx="87" cy="126" r="5" fill="#fde3cc"/>
+  <path d="M40 128 L80 128 L82 168 L64 168 L60 140 L56 168 L38 168 Z" fill="#3b4a5c"/>
+  <path d="M34 166 L56 166 L58 176 L32 176 Z" fill="#f5f5f5"/>
+  <path d="M64 166 L86 166 L88 176 L62 176 Z" fill="#f5f5f5"/>
+</svg>`;
+
+const AVATAR_NAY = `
+<svg viewBox="0 0 120 180">
+  <path d="M32 50 Q30 18 60 16 Q90 18 88 50 L92 112 Q60 118 28 112 Z" fill="#2b1a10"/>
+  <circle cx="60" cy="50" r="24" fill="#b8763f"/>
+  <path d="M37 48 Q40 28 60 28 Q80 28 83 48 Q72 38 60 38 Q48 38 37 48 Z" fill="#2b1a10"/>
+  <ellipse cx="52" cy="54" rx="3" ry="4" fill="#2b1a10"/>
+  <ellipse cx="68" cy="54" rx="3" ry="4" fill="#2b1a10"/>
+  <circle cx="53" cy="52.5" r="1.2" fill="#fff"/>
+  <circle cx="69" cy="52.5" r="1.2" fill="#fff"/>
+  <ellipse cx="45" cy="62" rx="4" ry="2.5" fill="#f4a6a6" opacity="0.6"/>
+  <ellipse cx="75" cy="62" rx="4" ry="2.5" fill="#f4a6a6" opacity="0.6"/>
+  <path d="M55 66 Q60 70 65 66" stroke="#6b3a28" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M44 76 L76 76 L88 150 L32 150 Z" fill="#3a7bd5"/>
+  <path d="M52 76 L60 88 L68 76 Z" fill="#ffffff"/>
+  <path d="M44 78 L34 124 L40 127 L50 84 Z" fill="#b8763f"/>
+  <circle cx="37" cy="127" r="4.5" fill="#b8763f"/>
+  <path d="M76 78 L86 124 L80 127 L70 84 Z" fill="#b8763f"/>
+  <circle cx="83" cy="127" r="4.5" fill="#b8763f"/>
+  <path d="M52 150 L58 150 L58 170 L52 170 Z" fill="#b8763f"/>
+  <path d="M62 150 L68 150 L68 170 L62 170 Z" fill="#b8763f"/>
+  <ellipse cx="55" cy="173" rx="6" ry="3" fill="#111"/>
+  <ellipse cx="65" cy="173" rx="6" ry="3" fill="#111"/>
+</svg>`;
+
+function personagens() {
+  return `<div class="duo">
+    <div class="ale">${AVATAR_ALE}Ale</div>
+    <div class="nay">${AVATAR_NAY}Nay</div>
+  </div>`;
+}
+
+const capitulos = [
+  { titulo: "Capítulo 1: O primeiro encontro",
+    texto: "Na sua casa, a Nay chegou arrumada, com um livro debaixo do braço. Você tentou parecer tranquilo, mas o coração já estava acelerado. 'Nenem, você não vai conseguir me impressionar com esse sofá.'",
+    musica: "everything_on_fire.mp3",
+    cartas: ["👕", "📚", "💙", "🪻", "✏️", "🖋️"] },
+  { titulo: "Capítulo 2: O cinema",
+    texto: "Sala escura, pipoca no colo e a mão que demora um pouco para se afastar. Só o jogo revela a sessão perfeita.",
+    musica: "everything_on_fire.mp3",
+    cartas: ["🪑", "🎬", "🍿", "🎟️", "🎥", "🎞️"] },
+  { titulo: "Capítulo 3: O lanche perto da avenida",
+    texto: "Uma mesa, dois copos e uma conversa que não acabava. Você lembrou que ela ria de um jeito que fazia esquecer o resto. 'Nenem, você ainda me deve esse lanche.'",
+    musica: "iris.mp3",
+    cartas: ["😄", "🥪", "🥤", "🍟", "🍰", "☕"] },
+  { titulo: "Capítulo 4: A torre de 60 metros",
+    texto: "No alto, a cidade parecia pequena, o vento batia e ninguém falava nada por um tempo. Só existia vocês dois.",
+    musica: "in_the_pool.mp3",
+    cartas: ["🏙️", "🗼", "🌆", "💞", "🌌", "🌠"] },
+  { titulo: "Capítulo 5: O shopping das cartinhas Pokémon",
+    texto: "Você, com cara de quem está tentando ganhar uma batalha séria, e ela, rindo de cada carta. 'Momozinho, essa carta é minha!'",
+    musica: "iris.mp3",
+    cartas: ["⚡", "🔥", "💧", "🌿", "🛹", "🎴"] },
+  { titulo: "Capítulo 6: A festa",
+    texto: "Música alta e gente demais. Em meio a tudo isso, a Nay procurava você com o olhar, e você sabia exatamente onde ela estava.",
+    musica: "iris.mp3",
+    cartas: ["💐", "🎉", "🎶", "🥳", "🎈", "💃"] },
+  { titulo: "Capítulo 7: A corrida de 5 km",
+    texto: "Cansaço, suor e a vontade de desistir. Ela não deixou. Juntos, até o fim, cada um segurando a mão do outro na reta final.",
+    musica: "everything_on_fire.mp3",
+    cartas: ["🏃", "👟", "🏅", "💪", "🥇", "⏱️"] },
+  { titulo: "Capítulo 8: O show de drones",
+    texto: "O céu se acende com drones formando cenas do filme Enrolados. Você olha para ela, e a cena mais bonita da noite não está no céu.",
+    musica: "iris.mp3",
+    cartas: ["🚁", "👸", "🌟", "🏰", "🌙", "✨"] }
+];
+
+let capIndex = 0, encontradas = 0, travado = false;
+const dialogo = document.getElementById("dialogo");
+const jogo = document.getElementById("jogo");
+const musica = document.getElementById("musica");
+
+function tocar(src) {
+  if (musica.getAttribute("src") !== src) musica.src = src;
+  musica.volume = 0.2;
+  musica.play().catch(() => {});
+}
+
+function telaInicial() {
+  document.body.classList.add("inicio");
+  jogo.innerHTML = "";
+  dialogo.innerHTML = `
+    <div class="capa-inicial">
+      <img src="tela-inicial.png" alt="Ale e Nay ao pôr do sol, na tela inicial do jogo">
+      <button class="botao-capa" aria-label="Começar a jornada" onclick="iniciar()"></button>
+    </div>`;
+  tocar("everything_on_fire.mp3");
+}
+
+function iniciar() {
+  document.body.classList.remove("inicio");
+  capIndex = 0;
+  mostrarCap();
+}
+
+function mostrarCap() {
+  if (capIndex >= capitulos.length) return final();
+  const c = capitulos[capIndex];
+  jogo.innerHTML = "";
+  dialogo.innerHTML = `${personagens()}
+    <h2>${c.titulo}</h2><p>${c.texto}</p>
+    <button onclick="jogarMemoria()">Enfrentar desafio</button>`;
+  tocar(c.musica);
+}
+
+function jogarMemoria() {
+  const c = capitulos[capIndex];
+  const pares = [...c.cartas, ...c.cartas].sort(() => Math.random() - 0.5);
+  encontradas = 0;
+  travado = false;
+  jogo.innerHTML = '<div class="grid" id="grid"></div>';
+  const grid = document.getElementById("grid");
+  pares.forEach(s => {
+    const d = document.createElement("div");
+    d.className = "carta";
+    d.textContent = "?";
+    d.dataset.s = s;
+    d.onclick = () => virar(d);
+    grid.appendChild(d);
+  });
+  dialogo.innerHTML = "Encontre os pares!";
+}
+
+function virar(el) {
+  if (travado || el.classList.contains("virada") || el.classList.contains("certa")) return;
+  el.classList.add("virada");
+  el.textContent = el.dataset.s;
+
+  const viradas = [...document.querySelectorAll(".carta.virada")];
+  if (viradas.length === 2) {
+    travado = true;
+    const [a, b] = viradas;
+    if (a.dataset.s === b.dataset.s) {
+      viradas.forEach(x => { x.classList.remove("virada"); x.classList.add("certa"); });
+      encontradas++;
+      travado = false;
+      if (encontradas === capitulos[capIndex].cartas.length) vitoria();
+    } else {
+      setTimeout(() => {
+        viradas.forEach(x => { x.classList.remove("virada"); x.textContent = "?"; });
+        travado = false;
+      }, 800);
+    }
+  }
+}
+
+function vitoria() {
+  capIndex++;
+  jogo.innerHTML = "";
+  dialogo.innerHTML = `${personagens()}
+    <p>Vitória! 💙</p>
+    <button onclick="mostrarCap()">Continuar</button>`;
+}
+
+function final() {
+  jogo.innerHTML = "";
+  dialogo.innerHTML = `
+    <div class="cena">
+      <div class="sol"></div>
+    </div>
+    ${personagens()}
+    <h2>Fim da jornada</h2>
+    <p>${CONFIG.mensagemFinal}</p>
+    <p style="font-size:14px;opacity:0.8">Para ${CONFIG.nome}, desde ${CONFIG.dataInicio} 💙</p>
+    <button onclick="iniciar()">Jogar de novo</button>`;
+  tocar("in_the_pool.mp3");
+}
+
+telaInicial();
+</script>
+</body>
+</html>
